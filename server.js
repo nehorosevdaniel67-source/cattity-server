@@ -5,20 +5,31 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "15mb" }));
 
+const MISTRAL_URL = [
+  "https://",
+  "api.mistral.ai",
+  "/v1/chat/completions"
+].join("");
+
 app.get("/", (req, res) => {
   res.json({ ok: true });
 });
 
 app.post("/api/ask", async (req, res) => {
   try {
-    const question = (req.body?.question || "").trim();
-    const image = req.body?.image || "";
+    const question = typeof req.body?.question === "string"
+      ? req.body.question.trim()
+      : "";
+    const image = typeof req.body?.image === "string"
+      ? req.body.image.trim()
+      : "";
 
     if (!question && !image) {
       return res.status(400).json({ error: "Нужен вопрос или фото" });
     }
 
-    if (!process.env.MISTRAL_API_KEY) {
+    const apiKey = (process.env.MISTRAL_API_KEY || "").trim();
+    if (!apiKey) {
       return res.status(500).json({ error: "Не задан MISTRAL_API_KEY" });
     }
 
@@ -33,11 +44,11 @@ app.post("/api/ask", async (req, res) => {
       content.push({ type: "image_url", image_url: imageUrl });
     }
 
-    const response = await fetch("https://mistral.ai", {
+    const response = await fetch(MISTRAL_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.MISTRAL_API_KEY}`
+        Authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify({
         model: "pixtral-12b-2409",
@@ -45,19 +56,35 @@ app.post("/api/ask", async (req, res) => {
       })
     });
 
-    const data = await response.json();
-    if (!response.ok) {
-      console.error("Mistral error:", data);
-      return res.status(response.status).json({
-        error: data?.message || "Ошибка Mistral API"
+    const raw = await response.text();
+    let data = {};
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      console.error("Mistral non-JSON:", response.status, raw.slice(0, 300));
+      return res.status(502).json({
+        error: `Mistral вернул не JSON (${response.status})`
       });
     }
 
-    const answer = data?.choices?.[0]?.message?.content || "Пустой ответ";
-    res.json({ answer });
+    if (!response.ok) {
+      console.error("Mistral error:", response.status, data);
+      return res.status(response.status).json({
+        error: data?.message || data?.error?.message || `Ошибка Mistral (${response.status})`
+      });
+    }
+
+    const messageContent = data?.choices?.[0]?.message?.content;
+    const answer = Array.isArray(messageContent)
+      ? messageContent.map((part) => part?.text || "").join("\n").trim()
+      : (messageContent || "").trim();
+
+    res.json({ answer: answer || "Пустой ответ" });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Не удалось получить ответ от ИИ" });
+    console.error("Server catch:", error);
+    res.status(500).json({
+      error: error?.message || "Не удалось получить ответ от ИИ"
+    });
   }
 });
 
