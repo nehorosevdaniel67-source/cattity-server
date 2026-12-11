@@ -31,13 +31,10 @@ app.post("/api/ask", async (req, res) => {
       });
     }
 
-    const cfUrl = [
-      "https://",
-      "https://cloudflare.com",
-      "/client/v4/accounts/",
-      accountId,
-      "/ai/v1/chat/completions"
-    ].join("");
+    const cfUrl =
+      "https://cloudflare.com" +
+      accountId +
+      "/ai/v1/chat/completions";
 
     const content = [];
     if (question) {
