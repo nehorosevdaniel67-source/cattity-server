@@ -30,13 +30,14 @@ app.post("/api/ask", async (req, res) => {
         error: "Не заданы CF_ACCOUNT_ID или CF_API_TOKEN"
       });
     }
-    const cfUrl = [
-      "https://",
-      "https://cloudflare.com",
-      "/client/v4/accounts/",
-      accountId,
-      "/ai/v1/chat/completions"
-    ].join("");
+
+    const host = ["api", "cloudflare", "com"].join(".");
+    const cfUrl =
+      "https://" +
+      host +
+      "/client/v4/accounts/" +
+      accountId +
+      "/ai/v1/chat/completions";
 
     const content = [];
     if (question) {
