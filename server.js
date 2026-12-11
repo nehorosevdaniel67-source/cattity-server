@@ -37,7 +37,8 @@ app.post("/api/ask", async (req, res) => {
           };
 
     const cfRes = await fetch(
-      `https://cloudflare.com{ACCOUNT_ID}/ai/run/${MODEL}`,
+    `https://cloudflare.com{ACCOUNT_ID}/ai/run/${MODEL}`,
+
       {
         method: "POST",
         headers: {
