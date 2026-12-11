@@ -36,8 +36,16 @@ app.post("/api/ask", async (req, res) => {
             ...(rawImage ? { image: dataUrlToByteArray(rawImage) } : {})
           };
 
-    const cfRes = await fetch(
-    `https://cloudflare.com{ACCOUNT_ID}/ai/run/${MODEL}`,
+    const CF_URL =
+  "https://" +
+  "https://cloudflare.com" +
+  "/client/v4/accounts/" +
+  ACCOUNT_ID +
+  "/ai/run/" +
+  MODEL;
+
+const cfRes = await fetch(CF_URL, {
+
 
       {
         method: "POST",
