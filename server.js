@@ -36,26 +36,24 @@ app.post("/api/ask", async (req, res) => {
             ...(rawImage ? { image: dataUrlToByteArray(rawImage) } : {})
           };
 
-    const CF_URL =
-  "https://" +
-  "https://cloudflare.com" +
-  "/client/v4/accounts/" +
-  ACCOUNT_ID +
-  "/ai/run/" +
-  MODEL;
+    const cfUrl = [
+      "https://",
+      "api",
+      ".cloudflare.com",
+      "/client/v4/accounts/",
+      ACCOUNT_ID,
+      "/ai/run/",
+      MODEL
+    ].join("");
 
-const cfRes = await fetch(CF_URL, {
-
-
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      }
-    );
+    const cfRes = await fetch(cfUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${API_TOKEN}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
 
     const data = await cfRes.json();
 
