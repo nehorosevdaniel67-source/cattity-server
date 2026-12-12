@@ -7,7 +7,7 @@ app.use(express.json({ limit: "15mb" }));
 
 const ACCOUNT_ID = (process.env.CLOUDFLARE_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || "").trim();
 const API_TOKEN = (process.env.CLOUDFLARE_API_TOKEN || process.env.CF_API_TOKEN || "").trim();
-const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
+const MODEL = (process.env.CLOUDFLARE_MODEL || "@cf/meta/llama-3.2-11b-vision-instruct").trim();
 
 app.get("/", (req, res) => {
   res.json({ ok: true });
@@ -71,16 +71,18 @@ app.post("/api/ask", async (req, res) => {
 
     res.json({ reply });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: err?.message || "Ошибка сервера" });
   }
 });
 
-function dataUrlToByteArray(input) {
-  const base64 = input.includes(",") ? input.split(",")[1] : input;
+function dataUrlToByteArray(dataUrl) {
+  const base64 = String(dataUrl).includes(",")
+    ? String(dataUrl).split(",")[1]
+    : String(dataUrl);
   return Array.from(Buffer.from(base64, "base64"));
 }
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log("Server running on port", PORT);
+  console.log(`Server listening on port ${PORT}`);
 });
